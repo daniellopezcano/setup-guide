@@ -1,4 +1,6 @@
 This guide explains how to configure SSH key-based authentication to connect to a remote server
+
+For using a jump host check [[SSH Setup with a Jump Host for Direct Remote Access]]
 ## Step 1: Check for Existing SSH Keys
 Before creating a new SSH key, verify if keys already exist:
 ```bash

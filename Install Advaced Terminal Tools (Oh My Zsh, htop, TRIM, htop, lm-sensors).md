@@ -66,14 +66,14 @@ echo $SHELL  # This should output the path to Zsh: $HOME/zsh/bin/zsh
 ### **5.1 `fzf` (Fuzzy Finder)**
 - **Function**: Interactive search in files, history, etc.
 - **Installation**:
-  ```bash
+```bash
 	# Install `fzf`
     git clone --depth 1 https://github.com/junegunn/fzf.git ~/.fzf
     ~/.fzf/install --all
     
 	# verify installation
     fzf --version
-   ```
+```
 ### **5.2** `screen` **(Terminal Multiplexer)**
 - **Function**: Manage multiple terminal sessions and maintain persistent processes across disconnections.
 - **Installation**:

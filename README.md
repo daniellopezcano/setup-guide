@@ -27,6 +27,7 @@ Configure your mail account to be able to send mails from python: [[How to Send 
 Go to the following github repository and follow the README instructions [monitor_pc](https://github.com/daniellopezcano/monitor_pc)
 # Setup keygen to connect to a remote machine (local setup)
 [[SSH Keygen]]
+[[SSH Setup with a Jump Host for Direct Remote Access]]
 # VS Code Installation and remote setup (from your local setup)
 [[VS code installation and remote setup]]
 ##### (alternative to using VS for jupyer) -- launch jupyter (from a remote server) in your local browser:
@@ -38,7 +39,7 @@ If you don’t want to use VS Code as your primary tool for working with Jupyter
 # Installing CUDA, cuDNN, and pytorch
 [[Installing CUDA, cuDNN, and pytorch]]
 # shortcuts, commands & cheat-sheets
-[[SSH Setup with a Jump Host for Direct Remote Access]]
+[[git guide]]
 [[Useful system Shortcuts]]
 [[Useful_terminal_commads]]
 [[VSC_shortcuts]]

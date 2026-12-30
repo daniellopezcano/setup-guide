@@ -1,54 +1,29 @@
-This guide explains how to set up a Conda environment named `VE`, including optional installations for PyTorch and BACCO. Each step includes explanations of the purpose of the packages.
+# Conda Environment Setup
 
----
-## Step 1: Create the Conda Environment
 ```bash
-# Update Conda to the latest version for stability and compatibility
-conda update -n base -c defaults conda
+# 0. Environment name (change as desired)
+export ENV_NAME="VE"
 
-# Create a new Conda environment named 'VE' with Python 3.9 for compatibility
-conda create --name VE python=3.9 -y
+# 1. Create & activate env (Python 3.10: needed for tol-colors and stable JAX)
+conda update -n base -c defaults conda -y
+conda create --name $ENV_NAME python=3.10 -y
+conda activate $ENV_NAME
 
-# Activate the environment
-conda activate VE
-```
----
-## Step 2: Install Core Packages
-Install the required packages for scientific computing, data analysis, and debugging.
-```bash
-# Add the conda-forge channel for access to updated, compatible packages
+# 2. conda-forge (strict priority) + core scientific packages & debugger
 conda config --add channels conda-forge
 conda config --set channel_priority strict
+conda install numpy scipy astropy cython h5py matplotlib pandas pytest iminuit ipdb ipympl -y
 
-# Install scientific libraries and tools
-conda install numpy scipy astropy cython h5py matplotlib pandas pytest -y
-
-# Install iminuit for numerical minimization and ipdb for debugging
-conda install iminuit ipdb -y
-
-# install jupyter notebook packages
+# 3. Jupyter + register env as a kernel (for VS Code / JupyterLab)
 pip install notebook jupyterlab ipykernel
+python -m ipykernel install --user --name=$ENV_NAME --display-name "Python ($ENV_NAME)"
 
-# Register your virtual environment (in this case, VE) as a Jupyter kernel. This allows tools like Jupyter Notebook, JupyterLab, and VS Code to recognize and use that environment to execute Python code.
-python -m ipykernel install --user --name=VE --display-name "Python (VE)"```
-### Explanation of Installed Packages
-- **numpy**: For numerical computations and array operations.
-- **scipy**: Provides advanced scientific and engineering tools.
-- **astropy**: A library for astronomy and astrophysics.
-- **cython**: Optimizes Python code by compiling it into C for improved performance.
-- **h5py**: Handles HDF5 file formats for large datasets.
-- **matplotlib**: For creating visualizations and plots.
-- **pandas**: Used for data manipulation and analysis with dataframes.
-- **pytest**: A framework for writing and running tests in Python.
-- **iminuit**: A library for minimization problems, often used in statistical modeling.
-- **ipdb**: An interactive debugger for Python scripts.
+# 4. JAX with CUDA 12 (check drivers first with `nvidia-smi`)
+pip install -U "jax[cuda12]"
 
-| **Package**  | **Purpose**                                                        | **Interface**            | **Notes**                                                                                    |
-| ------------ | ------------------------------------------------------------------ | ------------------------ | -------------------------------------------------------------------------------------------- |
-| `notebook`   | Provides the server and the classic Jupyter Notebook interface.    | Classic (browser-based). | Lightweight, a good option if you only need simple notebooks.                                |
-| `jupyterlab` | Provides a modern and advanced interface with additional features. | Modern (browser-based).  | Ideal for complex projects, a replacement for the classic Jupyter Notebook.                  |
-| `ipykernel`  | Allows Python to be used as a kernel to execute code in notebooks. | N/A (it's a backend).    | Necessary if using Python with Jupyter; enables registering virtual environments as kernels. |
-
+# 5. Paul Tol colorblind-safe palettes
+pip install tol-colors
+```
 ---
 ## Step 3: Install Optional Packages
 
