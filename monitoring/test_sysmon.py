@@ -101,22 +101,26 @@ class Storage(unittest.TestCase):
 
 
 class DailyReport(unittest.TestCase):
-    def build(self, percent=50, bad=False, before=None):
+    def build(self, percent=50, bad=False, before=None, missing=0, **options):
         gib = mail.GIB
 
         def snapshot(used, when):
             return {"time": when, "disks": {"/d": {"used": used * gib, "free": (100 - used) * gib,
                     "unreadable": 0, "folders": {"/d/<b>x": {"ana": used * gib}}}}}
         now = time.time()
-        history = [{"time": now - 60 * i, "cpu": 10.0, "memory": None} for i in range(1440, 0, -1)]
+        history = [{"time": now - 60 * i, "cpu": 10.0, "memory": None} for i in range(1440, missing, -1)]
         old = None if before is None else snapshot(before, now - DAY)
         return mail.daily([Result("disk /d", bad, "disk /d")], [], history,
-                          (snapshot(percent, now), old, None), {"disk_percent": 90}, gib, now, DAY)
+                          (snapshot(percent, now), old, None), {"disk_percent": 90}, gib, now, DAY, **options)
 
     def test_levels(self):
         self.assertIn("Everything is fine", self.build()[0])
         self.assertIn("something to look at", self.build(percent=85)[0])
         self.assertIn("Needs attention", self.build(percent=95, bad=True)[0])
+
+    def test_missed_checks_only_matter_if_always_on(self):
+        self.assertIn("something to look at", self.build(missing=600)[0])
+        self.assertIn("Everything is fine", self.build(missing=600, always_on=False)[0])
 
     def test_deleted_data_is_shown_and_names_are_escaped(self):
         _, text, html = self.build(percent=50, before=80)

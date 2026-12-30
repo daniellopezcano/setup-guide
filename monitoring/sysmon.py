@@ -352,7 +352,8 @@ def command_report(config, now_requested, output):
             run_checks(config), load_state(STATE_DIR / "state.json")["events"],
             load_history(STATE_DIR / "history", now), snapshots, config["limits"],
             settings.get("min_change_gib", 1) * mail.GIB, now,
-            float(Path("/proc/uptime").read_text().split()[0]))
+            float(Path("/proc/uptime").read_text().split()[0]),
+            settings.get("always_on", True))
         if output:
             Path(output).write_text(html)
             print(f"{subject}\nwritten to {output}")

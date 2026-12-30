@@ -23,3 +23,4 @@ password_file = "~/.config/sysmon/smtp_password"   # chmod 600, only the app pas
 [report]
 hour = 8             # the daily report is sent after this hour
 min_change_gib = 1   # smallest change of a folder that is shown
+always_on = true     # false on a laptop: do not warn about the hours when it was off

@@ -33,8 +33,8 @@ An email at the moment when a problem starts, and another when it ends:
     ```bash
     scripts/install.sh monitor
     ```
-2. Edit `~/.config/sysmon/config.toml`: the email addresses and the mount points in `disks` (`df -h` shows them).
-3. Create an app password as explained in [[How to Send Emails from Python]], and save it. This also sends a test alarm:
+2. Edit `~/.config/sysmon/config.toml`: the email addresses and the mount points in `disks` (`df -h` shows them). On a laptop, also set `always_on = false`.
+3. Create an app password for this machine (one per machine, so that you can revoke them separately) as explained in [[How to Send Emails from Python]], and save it. This also sends a test alarm:
     ```bash
     sysmon set-password
     ```

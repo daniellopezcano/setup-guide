@@ -229,7 +229,7 @@ def largest_section(current, count=10):
     return section("Largest folders", table(headers, rows))
 
 
-def daily(results, events, history, snapshots, limits, minimum, now, uptime):
+def daily(results, events, history, snapshots, limits, minimum, now, uptime, always_on=True):
     """Return (subject, text, html)."""
     current, yesterday, week = snapshots
     usage, usage_text = usage_section(history, now)
@@ -239,7 +239,7 @@ def daily(results, events, history, snapshots, limits, minimum, now, uptime):
 
     problems = [r.text.splitlines()[0] for r in results if r.bad]
     past = [f"{time.strftime('%d %b %H:%M', time.localtime(t))} {text}" for t, text in events]
-    if history:
+    if history and always_on:
         expected = min(1440, (now - history[0]["time"]) / 60)
         if expected > 60 and len(history) < 0.9 * expected:
             warnings.append(f"only {len(history)} of {expected:.0f} checks ran: the machine was off or cron failed")
