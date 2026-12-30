@@ -116,7 +116,7 @@ echo -e "\033[1;32m[SUCCESS]\033[0m .profile execution completed."
 
 
 ```bash
-if [ "$HOSTNAME" = "atlas-248" ];
+if [ "$HOSTNAME" = "myserver" ];
 then
 	
 	module purge
@@ -132,8 +132,8 @@ then
 
 	## conda activate VE_20221210
 	
-	export JUPYTER_CONFIG_DIR=/lscratch/dlopez/programs/.jupyter
-	export JUPYTER_DATA_DIR=/lscratch/dlopez/programs/.jupyter
+	export JUPYTER_CONFIG_DIR=/lscratch/your_user/programs/.jupyter
+	export JUPYTER_DATA_DIR=/lscratch/your_user/programs/.jupyter
 
 else
 	module purge

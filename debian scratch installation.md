@@ -38,7 +38,7 @@ Choose **Guided - Use Entire Disk** for simplicity or **Manual** for advanced se
 - `/home`: Remaining space for user data.
 ## 3.4 Set Up User Accounts
 - **Root Password**: Optional (recommended to create an admin user instead).
-- **Admin User**: Create a username and password for daily use (e.g., `dlopez`).
+- **Admin User**: Create a username and password for daily use (e.g., `your_user`).
 ---
 # 4. Post-Installation Setup
 ## 4.1 Remove USB
@@ -117,9 +117,9 @@ To pin Google Chrome to the taskbar:
    [Desktop Entry]
    Version=1.0
    Name=Google Chrome
-   Exec=/home/dlopez/chrome/opt/google/chrome/google-chrome %U
+   Exec=/home/your_user/chrome/opt/google/chrome/google-chrome %U
    Terminal=false
-   Icon=/home/dlopez/chrome/opt/google/chrome/product_logo_256.png
+   Icon=/home/your_user/chrome/opt/google/chrome/product_logo_256.png
    Type=Application
    Categories=Network;WebBrowser;
    StartupNotify=true

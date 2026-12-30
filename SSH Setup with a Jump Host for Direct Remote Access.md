@@ -1,26 +1,28 @@
-# via fma.if.usp.br
+Replace the placeholders with your own values: `your_user`, `jump.example.org` (jump host), `TARGET_IP` (target machine) and `registration.example.org` (IP registration page).
+
+# via jump.example.org
 
 ## **1️ Generate SSH Keys on Your Local Machine**
 Create your SSH keys, run:
 ```bash
-ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_fma
-ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_kosmivara3110
+ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_jump
+ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_target
 ```
 - These will generate **two key pairs** (`.pub` is the public key):
-    - `id_ed25519_fma` → For logging into `fma`
-    - `id_ed25519_kosmivara3110` → For logging into `kosmivara3110` **via** `fma`
+    - `id_ed25519_jump` → For logging into `jump`
+    - `id_ed25519_target` → For logging into `target` **via** `jump`
 
-## **2️ Manually Copy Public Key to fma**
-1. Display the contents of your **public key** (`id_ed25519_fma.pub`):
+## **2️ Manually Copy Public Key to jump**
+1. Display the contents of your **public key** (`id_ed25519_jump.pub`):
     ```bash
-    cat ~/.ssh/id_ed25519_fma.pub
+    cat ~/.ssh/id_ed25519_jump.pub
     ```
 2. Copy the output of the command to your clipboard.
-3. Connect to `fma` using your password:
+3. Connect to `jump` using your password:
     ```bash
-    ssh dlopez@fma.if.usp.br
+    ssh your_user@jump.example.org
     ```
-4. Once inside `fma`, **append** the public key to `~/.ssh/authorized_keys`:
+4. Once inside `jump`, **append** the public key to `~/.ssh/authorized_keys`:
     ```bash
     nano ~/.ssh/authorized_keys
     ```
@@ -31,39 +33,39 @@ ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_kosmivara3110
     chmod 600 ~/.ssh/authorized_keys
     chmod 700 ~/.ssh
     ```
-6. Now, **exit** fma
+6. Now, **exit** jump
     ```bash
     exit
-    ssh dlopez@fma.if.usp.br
+    ssh your_user@jump.example.org
     ```
 7. In your local file add the following lines to your config file (~/.ssh/config)
     ```bash
-	Host fma
-	    HostName fma.if.usp.br
-	    User dlopez
+	Host jump
+	    HostName jump.example.org
+	    User your_user
 	    ForwardAgent yes
 	    ServerAliveInterval 60
 	    ServerAliveCountMax 10
-	    IdentityFile ~/.ssh/id_ed25519_fma
+	    IdentityFile ~/.ssh/id_ed25519_jump
     ```
-8. Try to access *jump* (fma) from *local* automatically without the password doing:
+8. Try to access *jump* from *local* automatically without the password doing:
     ```bash
-    ssh fma
+    ssh jump
     ```
 
-## **3️ Manually Copy Public Key to kosmivara3110**
+## **3️ Manually Copy Public Key to target**
 
-1. Display the **public key** for `kosmivara3110`:
+1. Display the **public key** for `target`:
     ```bash
-    cat ~/.ssh/id_ed25519_kosmivara3110.pub
+    cat ~/.ssh/id_ed25519_target.pub
     ```
 2. Copy the output to your clipboard.
-3. **Log into `fma`**, then manually SSH into `kosmivara3110`:
+3. **Log into `jump`**, then manually SSH into `target`:
     ```bash
-    ssh fma
-    ssh dlopez@10.1.0.101
+    ssh jump
+    ssh your_user@TARGET_IP
     ```
-4. Inside `kosmivara3110`, edit the `authorized_keys` file:
+4. Inside `target`, edit the `authorized_keys` file:
     ```bash
     nano ~/.ssh/authorized_keys
     ```
@@ -78,18 +80,18 @@ ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_kosmivara3110
 
 ## **4️ Configure Local SSH for ProxyJump**
 
-Now, configure your **local** SSH `config` file to automate the connection to *target* (kosmivara3110).
+Now, configure your **local** SSH `config` file to automate the connection to *target*.
 Edit `~/.ssh/config` on your local machine:
 ```bash
 nano ~/.ssh/config
 ```
-Add the following lines to the local config file for connecting directly  to *target* (kosmivara3110) through *jump* (fma):
+Add the following lines to the local config file for connecting directly  to *target* through *jump*:
 ```
-Host kosmivara3110
-    HostName 10.1.0.101
-    User dlopez
-    IdentityFile ~/.ssh/id_ed25519_kosmivara3110
-    ProxyCommand ssh -W %h:%p fma
+Host target
+    HostName TARGET_IP
+    User your_user
+    IdentityFile ~/.ssh/id_ed25519_target
+    ProxyCommand ssh -W %h:%p jump
     ForwardAgent yes
 ```
 Save and exit
@@ -97,9 +99,9 @@ Save and exit
 ## **5️ Test the Connection**
 Now, from your **local** machine, try:
 ```bash
-ssh kosmivara3110
+ssh target
 ```
-- This should is basically asking *jump* (fma) to fetch the local private key for *target* (kosmivara3110) to access without requiring a password
+- This should is basically asking *jump* to fetch the local private key for *target* to access without requiring a password
 
 
 
@@ -120,7 +122,7 @@ To access internal IFUSP network machines, you must register your external IP us
 ### **Step 1: Open the DynahostNIS Registration Page**
 
 7. Open a browser and navigate to:  
-    **[DynahostNIS Registration](http://fmatrm.if.usp.br/dynahostnis.html)**
+    **[DynahostNIS Registration](http://registration.example.org)**
 8. You will see a page prompting you to discover your current IP.
 9. Click on the button:  
     **"Clique aqui para descobrir o endereço IP corrente do seu sistema remoto"**
@@ -134,7 +136,7 @@ Cadastro de Sistemas Remotos com IP Dinâmico
 
 Este formulário deve ser preenchido a partir de um browser rodando em seu sistema residencial ou remoto. Veja abaixo o endereço IP corrente do seu sistema remoto.
 
-143.107.129.13
+203.0.113.10
 
 Capture o número com o seu mouse e guarde-o para poder usá-lo no formulário encriptado.
 ```
@@ -159,15 +161,15 @@ use the ones the people from CCIFUSP have provided
 
 Once your IP is registered, your computer is now effectively **inside the IFUSP network**. You should be able to connect directly to other IFUSP machines.
 
-### **Testing SSH Connection to ****`kosmivara3110`**
+### **Testing SSH Connection to ****`target`**
 
 From your terminal, run:
 
 ```bash
-ssh dlopez@10.1.0.101
+ssh your_user@TARGET_IP
 ```
 
-- If successful, you should **not** need to use a jump host (`fma.if.usp.br`) anymore.
+- If successful, you should **not** need to use a jump host (`jump.example.org`) anymore.
 
 ### **Configuring Direct Access via VS Code**
 
@@ -179,10 +181,10 @@ ssh dlopez@10.1.0.101
 18. Enter the connection string:
     
     ```bash
-    ssh dlopez@10.1.0.101
+    ssh your_user@TARGET_IP
     ```
     
 19. **Press Enter** and save it to your SSH configuration.
 20. **Go back to Command Palette** and select **"Remote-SSH: Connect to Host"**.
-21. Choose `kosmivara3110` from the list.
-22. **VS Code will open a new window, directly connected to ****`kosmivara3110`****.**
+21. Choose `target` from the list.
+22. **VS Code will open a new window, directly connected to ****`target`****.**

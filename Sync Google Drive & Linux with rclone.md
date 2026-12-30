@@ -51,13 +51,13 @@ A manual synchronization of a local folder with a remote folder in Google Drive 
 
 ### **Command used**
 ```bash
-rclone sync /home/dlopez/Documents/1.personal gdrive:1.personal --log-file=/home/dlopez/logs/rclone_1.personal.log --log-level INFO
+rclone sync /home/your_user/Documents/1.personal gdrive:1.personal --log-file=/home/your_user/logs/rclone_1.personal.log --log-level INFO
 ```
 
 ### **Command Explanation**
-- `/home/dlopez/Documents/1.personal`: Local folder to synchronize.
+- `/home/your_user/Documents/1.personal`: Local folder to synchronize.
 - `gdrive:1.personal`: Remote folder in Google Drive where data is synchronized.
-- `--log-file=/home/dlopez/logs/rclone_1.personal.log`: Specifies a file where the process logs are saved.
+- `--log-file=/home/your_user/logs/rclone_1.personal.log`: Specifies a file where the process logs are saved.
 - `--log-level INFO`: Sets the log detail level.
 
 ---
@@ -71,12 +71,12 @@ To perform automatic synchronizations, periodic tasks were configured using `cro
     ```
 2. Add the following lines to the `crontab` file:
     ```bash
-*/5 * * * * rclone sync /home/dlopez/Documentos/1.personal gdrive:1.personal --log-file=/home/dlopez/logs/rclone_1.personal.log --log-level INFO
-*/5 * * * * rclone sync /home/dlopez/Documentos/2.documentacion gdrive:2.documentacion --log-file=/home/dlopez/logs/rclone_2.documentacion.log --log-level INFO
-*/5 * * * * rclone sync /home/dlopez/Documentos/obsidian gdrive:obsidian --log-file=/home/dlopez/logs/rclone_obsidian.log --log-level INFO
-0 3 * * * rclone sync /home/dlopez/Documentos/1.personal gdrive:1.personal --log-file=/home/dlopez/logs/rclone_1.personal.log --log-level INFO || echo "Error: Google Drive sync 1.personal" | mail -s "rclone ERROR 1.personal" daniellopezcano13@gmail.com
-0 3 * * * rclone sync /home/dlopez/Documentos/2.documentacion gdrive:2.documentacion --log-file=/home/dlopez/logs/rclone_2.documentacion.log --log-level INFO || echo "Error: Google Drive sync  2.documentacion" | mail -s "rclone ERROR 2.documentacion" daniellopezcano13@gmail.com
-0 3 * * * rclone sync /home/dlopez/Documentos/obsidian gdrive:obsidian --log-file=/home/dlopez/logs/rclone_obsidian.log --log-level INFO || echo "Error: Google Drive sync  obsidian" | mail -s "rclone ERROR obsidian" daniellopezcano13@gmail.com
+*/5 * * * * rclone sync /home/your_user/Documentos/1.personal gdrive:1.personal --log-file=/home/your_user/logs/rclone_1.personal.log --log-level INFO
+*/5 * * * * rclone sync /home/your_user/Documentos/2.documentacion gdrive:2.documentacion --log-file=/home/your_user/logs/rclone_2.documentacion.log --log-level INFO
+*/5 * * * * rclone sync /home/your_user/Documentos/obsidian gdrive:obsidian --log-file=/home/your_user/logs/rclone_obsidian.log --log-level INFO
+0 3 * * * rclone sync /home/your_user/Documentos/1.personal gdrive:1.personal --log-file=/home/your_user/logs/rclone_1.personal.log --log-level INFO || echo "Error: Google Drive sync 1.personal" | mail -s "rclone ERROR 1.personal" your.email@gmail.com
+0 3 * * * rclone sync /home/your_user/Documentos/2.documentacion gdrive:2.documentacion --log-file=/home/your_user/logs/rclone_2.documentacion.log --log-level INFO || echo "Error: Google Drive sync  2.documentacion" | mail -s "rclone ERROR 2.documentacion" your.email@gmail.com
+0 3 * * * rclone sync /home/your_user/Documentos/obsidian gdrive:obsidian --log-file=/home/your_user/logs/rclone_obsidian.log --log-level INFO || echo "Error: Google Drive sync  obsidian" | mail -s "rclone ERROR obsidian" your.email@gmail.com
     ```
     
 ### **Explanation of the lines**
@@ -90,7 +90,7 @@ To perform automatic synchronizations, periodic tasks were configured using `cro
 To ensure synchronization works correctly:
 1. Manually execute one of the synchronization commands:
     ```bash
-    rclone sync /home/dlopez/Documents/1.personal gdrive:1.personal --log-file=/home/dlopez/logs/rclone_1.personal.log --log-level INFO
+    rclone sync /home/your_user/Documents/1.personal gdrive:1.personal --log-file=/home/your_user/logs/rclone_1.personal.log --log-level INFO
     ```
 2. Check the contents of the log file:
     ```bash

@@ -31,14 +31,14 @@ Make sure to create an SSH key pair configured for your remote server: [[SSH Key
    ```bash
    nano ~/.ssh/config
    ```
-3. Find where the following lines are written specifying which IdentityFile should be used for the keygen exchange to your the remote server (in this case dlopez@atlas-248.sw.ehu.es):
+3. Find where the following lines are written specifying which IdentityFile should be used for the keygen exchange to your the remote server (in this case your_user@server.example.org):
    ```plaintext
-   Host atlas248
-       HostName atlas-248.sw.ehu.es
-       User dlopez
-       IdentityFile ~/.ssh/id_ed25519_atlas248
+   Host myserver
+       HostName server.example.org
+       User your_user
+       IdentityFile ~/.ssh/id_ed25519_myserver
    ```
-   - **Host:** Alias for the server (e.g., `atlas`). You will use this alias in VS Code.
+   - **Host:** Alias for the server (e.g., `myserver`). You will use this alias in VS Code.
    - **HostName:** The domain or IP address of the remote server.
    - **User:** Your username on the remote server.
    - **IdentityFile:** Path to your SSH private key (adjust if it differs).
@@ -46,7 +46,7 @@ Make sure to create an SSH key pair configured for your remote server: [[SSH Key
 
 5. Test your SSH connection using the alias:
    ```bash
-   ssh atlas248
+   ssh myserver
    ```
    If you connect successfully without errors, continue to the next step.
 
@@ -70,13 +70,13 @@ The Remote-SSH extension automatically uses the SSH config file located at `~/.s
    Remote-SSH: Connect to Host
    ```
 ### **Step 2: Select the Host**
-1. From the list of configured hosts, select the alias you created (e.g., `atlas248`).
+1. From the list of configured hosts, select the alias you created (e.g., `myserver`).
 2. If prompted, choose the platform of the remote server (e.g., Linux).
 ### **Step 3: Authenticate (if necessary)**
 If you configured your SSH key correctly, the connection will be established automatically without a password. If not:
 - Ensure your SSH key is added to the SSH agent:
   ```bash
-  ssh-add ~/.ssh/id_ed25519_atlas248
+  ssh-add ~/.ssh/id_ed25519_myserver
   ```
 ---
 ## **4. Troubleshooting Common Issues**
@@ -84,7 +84,7 @@ If you configured your SSH key correctly, the connection will be established aut
 - Ensure your public key is added to the remote server's `~/.ssh/authorized_keys` file.
 - Verify the permissions of your private key:
   ```bash
-  chmod 600 ~/.ssh/id_ed25519_atlas248
+  chmod 600 ~/.ssh/id_ed25519_myserver
   ```
 ### **2. Remote-SSH Connection Fails**
 - Check the Remote-SSH logs:
@@ -107,10 +107,10 @@ Reconnect after clearing the cache.
 1. Press `Ctrl+Shift+X` to open the Extensions panel.
 2. Search for the required extension (e.g., Python).
 **Install Extensions Remotely**:
-1. In the Extensions view, ensure you are in the remote context (e.g., `SSH: atlas-248.sw.ehu.es`).
+1. In the Extensions view, ensure you are in the remote context (e.g., `SSH: server.example.org`).
 2. Click on the **gear icon (⚙️)** next to the extension and select:
    ```
-   Install on SSH: atlas-248.sw.ehu.es
+   Install on SSH: server.example.org
    ```
 3. Wait for the installation to complete.
 

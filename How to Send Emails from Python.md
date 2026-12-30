@@ -16,9 +16,9 @@ import smtplib
 import ssl
 
 # Email configuration
-EMAIL_SENDER = "daniellopezcano13@gmail.com"
-EMAIL_PASSWORD = "xhiu wcqs tsnt gszn"
-EMAIL_RECEIVER = "daniellopezcano13@gmail.com"
+EMAIL_SENDER = "your.email@gmail.com"
+EMAIL_PASSWORD = os.environ["EMAIL_PASSWORD"]  # never write the password in the file
+EMAIL_RECEIVER = "your.email@gmail.com"
 
 # Email content
 subject = "Test Email"
@@ -47,8 +47,9 @@ except Exception as e:
 ```
 ##### **Testing the Script**
 1. Save the code in a file, e.g., `test_send_email.py`.
-2. Run the script:
+2. Load the app password into an environment variable (typed without being shown or saved in the shell history) and run the script:
 ```bash
+    read -rs EMAIL_PASSWORD && export EMAIL_PASSWORD
     python test_send_email.py
 ```
 3. Check your inbox. You should receive an email with the subject "Test Email".

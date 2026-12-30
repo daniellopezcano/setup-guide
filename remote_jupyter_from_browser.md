@@ -38,21 +38,16 @@ export JUPYTER_CONFIG_DIR=~/path/to/config_directory
 ## 3. Configure Jupyter for Remote Access
 Edit the `jupyter_notebook_config.py` file with the following settings:
 ```python
-# Allow access from all IPs
-c.NotebookApp.ip = '0.0.0.0'
+# Only accept connections from the server itself (reach it through the SSH tunnel)
+c.NotebookApp.ip = 'localhost'
 
 # Do not open the browser on the server
 c.NotebookApp.open_browser = False
 
 # Use a fixed port for the server (change as needed)
 c.NotebookApp.port = 8888
-
-# Disable token authentication (use SSH for security)
-c.NotebookApp.token = ''
-
-# Disable password (enable if not using SSH)
-c.NotebookApp.password = ''
 ```
+Do not set `token` or `password` to an empty string: that disables authentication, and any other user of the server could run code as you. By default Jupyter creates a random token each time it starts.
 
 Save the file after making the changes
 
@@ -82,6 +77,7 @@ Once the SSH tunnel is active, open your browser and go to:
 ```
 http://localhost:8888
 ```
+When asked, paste the token that Jupyter printed when it started (`jupyter server list` shows it again).
 ---
 ## 6. Troubleshooting
 
@@ -100,9 +96,9 @@ Choose a different port:
   ```bash
   ps aux | grep jupyter
   ```
-- Ensure the server firewall allows the chosen port.
+- Check that the SSH tunnel is still open and uses the same port. The port does not need to be open in the server firewall.
 ### 6.3 Enable Additional Security
-Set a secure password if not using SSH:
+Set a password if you prefer it to the token:
 ```bash
 jupyter notebook password
 ```
@@ -122,7 +118,7 @@ python -m ipykernel install --user --name=my_env --display-name "Python (my_env)
 ## 8. Best Practices
 - Always use SSH tunneling for secure connections.
 - Change the default port to avoid conflicts and enhance security.
-- Configure SSL certificates for non-SSH access.
+- Never expose Jupyter directly to the network without a password and SSL certificates.
 
 ---
 

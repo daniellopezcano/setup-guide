@@ -43,7 +43,7 @@ pip install torch torchvision torchaudio --index-url https://download.pytorch.or
 **BACCO** is a library for cosmological emulators, useful in research for fast interpolation of theoretical predictions.
 ```bash
 # Clone the BACCO repository and install it in editable mode
-git clone https://DanielLopezCano@bitbucket.org/rangulo/baccogit.git
+git clone https://bitbucket.org/rangulo/baccogit.git
 cd ./baccogit
 pip install -e .
 ```
@@ -51,7 +51,7 @@ pip install -e .
 Some BACCO functionalities require the **CLASS** cosmology code for Boltzmann equation solutions.
 ```bash
 # Navigate to the directory where you want to install CLASS
-cd /lscratch/dlopez/programs
+cd /lscratch/your_user/programs
 
 # Clone the CLASS repository
 git clone https://github.com/lesgourg/class_public.git class
