@@ -1,0 +1,8 @@
+# ~/.profile: read once at login by bash, sh and the graphical session.
+# Must stay plain POSIX sh and print nothing. zsh does not read it.
+[ -r "$HOME/.config/shell/env.sh" ] && . "$HOME/.config/shell/env.sh"
+
+# A login bash does not read ~/.bashrc by itself.
+if [ -n "${BASH_VERSION:-}" ] && [ -r "$HOME/.bashrc" ]; then
+    . "$HOME/.bashrc"
+fi

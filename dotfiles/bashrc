@@ -1,0 +1,24 @@
+# ~/.bashrc: read by every interactive bash.
+[ -r "$HOME/.config/shell/env.sh" ] && . "$HOME/.config/shell/env.sh"
+
+# Stop here for scripts, scp, rsync...
+case $- in
+    *i*) ;;
+    *) return ;;
+esac
+
+# --- History -------------------------------------------------------------------
+HISTCONTROL=ignoreboth:erasedups
+HISTSIZE=100000
+HISTFILESIZE=100000
+shopt -s histappend checkwinsize
+
+# --- Prompt: user@host:directory$ ------------------------------------------------
+PS1='\[\e[1;32m\]\u@\h\[\e[0m\]:\[\e[1;34m\]\w\[\e[0m\]\$ '
+
+if [ -r /usr/share/bash-completion/bash_completion ]; then
+    . /usr/share/bash-completion/bash_completion
+fi
+
+# --- Aliases, functions, fzf, zoxide, conda --------------------------------------
+[ -r "$HOME/.config/shell/interactive.sh" ] && . "$HOME/.config/shell/interactive.sh"

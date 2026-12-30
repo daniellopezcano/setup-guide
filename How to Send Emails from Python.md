@@ -53,3 +53,7 @@ except Exception as e:
     python test_send_email.py
 ```
 3. Check your inbox. You should receive an email with the subject "Test Email".
+##### **If the login fails**
+Errors such as `Username and Password not accepted` or `Connection unexpectedly closed` when logging in often mean that the app password is no longer valid. Google revokes all of them when you change the password of the account. Create a new one.
+##### **Automatic scripts**
+A script run by cron does not see the variables of your terminal. Save the app password in a file that only you can read, outside any git repository, and read it from the script. [[System monitoring]] does this.

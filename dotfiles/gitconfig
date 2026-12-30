@@ -1,0 +1,21 @@
+# Shared git settings, loaded from ~/.gitconfig with include.path.
+# Your name and email stay in ~/.gitconfig.
+
+[core]
+	# Readable diffs with delta; plain less if it is not installed.
+	pager = "if command -v delta >/dev/null 2>&1; then delta; else less; fi"
+[interactive]
+	diffFilter = "if command -v delta >/dev/null 2>&1; then delta --color-only; else cat; fi"
+[delta]
+	navigate = true
+	line-numbers = true
+[merge]
+	conflictStyle = zdiff3
+[diff]
+	colorMoved = default
+[init]
+	defaultBranch = main
+[alias]
+	st = status -sb
+	lg = log --oneline --graph --decorate --all
+	last = log -1 --stat

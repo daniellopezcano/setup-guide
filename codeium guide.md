@@ -1,6 +1,8 @@
 
 # Using Codeium in Visual Studio Code
 
+> Codeium changed its name to **Windsurf** in 2025. If the names of this guide do not appear in VS Code, look for Windsurf.
+
 This guide explains how to install, configure, and maximize the benefits of using Codeium in Visual Studio Code for AI-powered coding assistance.
 
 ---

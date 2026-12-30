@@ -27,9 +27,5 @@
 9. **Reaper**  
    A digital audio workstation (DAW) for recording, editing, and producing audio, popular for music production and sound design.
 
-10. **Skype**  
-    A communication platform for video calls, voice calls, and messaging, widely used for both personal and professional communication.
-
-11. **AutoFirma**  
+10. **AutoFirma**  
     A Spanish digital signature application used to sign electronic documents securely, often required for official procedures.
-

@@ -1,5 +1,30 @@
-# Basic git workflow chart
-![[Pasted image 20220906100622.png]]
+# Basic git workflow
+```bash
+git switch -c my-change      # new branch
+git status                   # what has changed
+git add file.py              # choose what to save
+git commit -m "Explain why"  # save it
+git push -u origin my-change # upload it
+git switch main && git pull  # return to main and update it
+```
+
+# Configuration
+Your identity, once per machine:
+```bash
+git config --global user.name "Your Name"
+git config --global user.email "your.email@gmail.com"
+```
+`scripts/install.sh` adds the shared settings of [`dotfiles/gitconfig`](dotfiles/gitconfig): diffs with colors and line numbers (`delta`), clearer conflicts, and these aliases:
+
+| Command | Description |
+| --- | --- |
+| `git st` | Short status |
+| `git lg` | Graph of all the branches |
+| `git last` | Last commit and its files |
+
+`lazygit` does most operations with menus.
+
+**Never commit passwords or keys.** Deleting them in a later commit is not enough, because they stay in the history: revoke them.
 
 
 # Setting up SSH Access for GitHub
@@ -31,7 +56,7 @@ Setting up SSH access allows you to securely authenticate with GitHub without ne
 4. **Clone a Repository Using SSH**
    - Once the SSH key is set up, you can clone repositories securely using SSH URLs. For example:
      ```bash
-     git clone git@github.com:daniellopezcano/monitor_pc.git
+     git clone git@github.com:daniellopezcano/setup-guide.git
      ```
    - This ensures your connection is authenticated via your SSH key.
 

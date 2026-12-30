@@ -1,0 +1,25 @@
+# Modern command-line tools in their own conda environment (no sudo needed).
+#   create:  conda env create -f dotfiles/cli-tools.yml
+#   update:  conda update -n cli --all
+# scripts/install.sh creates it and links the programs into ~/.local/bin.
+name: cli
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - bat          # cat with syntax highlighting
+  - btop         # system monitor
+  - direnv       # per-directory environment variables
+  - duf          # readable df
+  - dust         # readable du
+  - eza          # ls with git status and tree view
+  - fd-find      # fast, simple find
+  - git-delta    # readable git diffs
+  - lazygit      # terminal interface for git
+  - ncdu         # interactive disk usage browser
+  - nvtop        # GPU process monitor
+  - ripgrep      # fast recursive grep
+  - shellcheck   # linter for shell scripts
+  - tealdeer     # tldr: short examples for commands
+  - tmux         # terminal multiplexer
+  - zoxide       # cd that remembers directories

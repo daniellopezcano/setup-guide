@@ -43,7 +43,6 @@ ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_target
 	Host jump
 	    HostName jump.example.org
 	    User your_user
-	    ForwardAgent yes
 	    ServerAliveInterval 60
 	    ServerAliveCountMax 10
 	    IdentityFile ~/.ssh/id_ed25519_jump
@@ -91,8 +90,7 @@ Host target
     HostName TARGET_IP
     User your_user
     IdentityFile ~/.ssh/id_ed25519_target
-    ProxyCommand ssh -W %h:%p jump
-    ForwardAgent yes
+    ProxyJump jump
 ```
 Save and exit
 
@@ -101,7 +99,7 @@ Now, from your **local** machine, try:
 ```bash
 ssh target
 ```
-- This should is basically asking *jump* to fetch the local private key for *target* to access without requiring a password
+- Your computer connects to *target* through *jump*. The private keys never leave your computer, so `ForwardAgent` is not needed: enable it only for servers you trust, because their administrators could use your keys while you are connected.
 
 
 

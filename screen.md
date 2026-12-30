@@ -1,4 +1,6 @@
 ## What is `screen`?
+> [[tmux]] does the same with easier configuration, and this repository configures it with the same keys. `screen` is useful on servers that do not have `tmux`.
+
 `screen` is a terminal multiplexer that allows you to manage multiple shell sessions from a single terminal window. It is particularly useful for maintaining long-running processes on remote servers, such as Jupyter notebooks or other computational tasks, without needing an active terminal connection.
 ### Why Use `screen`?
 - **Persistent Sessions**: Detach and reattach sessions without interrupting running processes.
@@ -7,7 +9,7 @@
 - **Logging**: Save session output for debugging or later reference.
 ---
 ## Installation
-Most Linux distributions come with `screen` pre-installed. To check if it is installed, run:
+To check if it is installed, run:
 ```
 screen --version
 ```
@@ -28,7 +30,7 @@ If it is not installed, you can install it using:
 |`screen -r`|Reattach to the only running session (if only one exists).|
 |`Ctrl-d` or `exit`|Terminate the current `screen` session.|
 |`Ctrl-a S`|Split the screen horizontally into multiple regions.|
-|`Ctrl-a|`|
+|<code>Ctrl-a &#124;</code>|Split the screen vertically.|
 |`Ctrl-a Tab`|Switch between split regions.|
 |`Ctrl-a X`|Close the active region.|
 |`Ctrl-a c`|Create a new window within the session.|

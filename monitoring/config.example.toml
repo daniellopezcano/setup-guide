@@ -1,0 +1,21 @@
+# ~/.config/sysmon/config.toml
+
+consecutive = 3      # alert (or recover) after this many equal checks in a row
+remind_hours = 24    # repeat the email while the problem lasts
+
+# Each one must be a mount point: sysmon also warns if a disk is not mounted.
+disks = ["/", "/home"]
+
+[limits]
+memory_percent = 90
+disk_percent = 90
+temp_margin_c = 5    # alert this many degrees below the critical limit of each sensor
+gpu_temp_c = 88
+
+# Remove this section to only write to the log.
+[email]
+from = "your.email@gmail.com"
+to = "your.email@gmail.com"
+smtp_host = "smtp.gmail.com"
+smtp_port = 465
+password_file = "~/.config/sysmon/smtp_password"   # chmod 600, only the app password

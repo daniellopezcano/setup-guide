@@ -33,7 +33,7 @@ Restart the machine with the USB inserted. The system should boot into the Debia
 ## 3.3 Partition Disks
 Choose **Guided - Use Entire Disk** for simplicity or **Manual** for advanced setups.
 #### Suggested Layout:
-- `/` (Root): 20-50GB.
+- `/` (Root): 60-100GB. CUDA, LaTeX or Docker fill a smaller one quickly (see 5.7).
 - `swap`: Match your RAM if ≤16GB; otherwise, 2-4GB.
 - `/home`: Remaining space for user data.
 ## 3.4 Set Up User Accounts
@@ -56,7 +56,7 @@ If the admin user cannot run `sudo` commands, ensure the user is added to the `s
    ```
 2. Add the user to the `sudo` group:
    ```bash
-   usermod -aG sudo user
+   usermod -aG sudo your_user
    ```
 3. Log out and back in, or reboot for changes to take effect.
 ---
@@ -125,3 +125,23 @@ To pin Google Chrome to the taskbar:
    StartupNotify=true
    ```
 Save the file and add Chrome to favorites via GNOME Tweaks or by right-clicking its icon.
+## 5.7 If the root partition is too small
+Move a large folder to the `/home` disk and mount it in its old place. For `/usr/local`, where CUDA is installed:
+```bash
+sudo mkdir -p /home/moved
+sudo cp -a /usr/local /home/moved/usr-local
+echo '/home/moved/usr-local  /usr/local  none  bind  0  0' | sudo tee -a /etc/fstab
+sudo systemctl daemon-reload && sudo mount /usr/local
+findmnt /usr/local      # check that it is mounted
+```
+The old files are still in the root partition, hidden below the mount. Delete them only after a reboot has worked. The line must come after the one of `/home` in `/etc/fstab`.
+
+Large temporary files of `pip` can also go to `/home`: set `TMPDIR` in `~/.config/shell/local.sh`.
+## 5.8 Automatic security updates
+```bash
+sudo apt install unattended-upgrades
+sudo dpkg-reconfigure -plow unattended-upgrades
+```
+If other people can reach the machine through SSH, see also "Protect your own SSH server" in [[SSH Keygen]].
+## 5.9 Next steps
+[[miniconda installation]], and then `scripts/install.sh` for the terminal.

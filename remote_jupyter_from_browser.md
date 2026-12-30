@@ -7,7 +7,7 @@ Before starting, ensure you have the following:
 
 ### 1.1 Create the Conda Environment
 ```bash
-conda create --name my_env python=3.10 -y
+conda create --name my_env python=3.12 -y
 conda activate my_env
 ```
 ### 1.2 Install Jupyter and Required Packages
@@ -19,11 +19,11 @@ conda install jupyterlab ipykernel nb_conda_kernels -y
 
 ### 2.1 Generate the Configuration File
 ```bash
-jupyter notebook --generate-config
+jupyter server --generate-config
 ```
 This will create the configuration file at:
 ```
-~/.jupyter/jupyter_notebook_config.py
+~/.jupyter/jupyter_server_config.py
 ```
 ### 2.2 (Optional) Move the Configuration File
 To organize your configurations in a custom directory:
@@ -36,16 +36,16 @@ export JUPYTER_CONFIG_DIR=~/path/to/config_directory
 ```
 ---
 ## 3. Configure Jupyter for Remote Access
-Edit the `jupyter_notebook_config.py` file with the following settings:
+Edit the `jupyter_server_config.py` file with the following settings:
 ```python
 # Only accept connections from the server itself (reach it through the SSH tunnel)
-c.NotebookApp.ip = 'localhost'
+c.ServerApp.ip = 'localhost'
 
 # Do not open the browser on the server
-c.NotebookApp.open_browser = False
+c.ServerApp.open_browser = False
 
 # Use a fixed port for the server (change as needed)
-c.NotebookApp.port = 8888
+c.ServerApp.port = 8888
 ```
 Do not set `token` or `password` to an empty string: that disables authentication, and any other user of the server could run code as you. By default Jupyter creates a random token each time it starts.
 
@@ -59,7 +59,7 @@ jupyter lab --no-browser --port=8888
 ```
 To check available ports:
 ```bash
-netstat -tulpn | grep LISTEN
+ss -tln
 ```
 ---
 
@@ -85,7 +85,7 @@ When asked, paste the token that Jupyter printed when it started (`jupyter serve
 Choose a different port:
 1. Update the Jupyter configuration file:
    ```bash
-   c.NotebookApp.port = 8889
+   c.ServerApp.port = 8889
    ```
 2. Use the new port for the SSH tunnel:
    ```bash
@@ -100,7 +100,7 @@ Choose a different port:
 ### 6.3 Enable Additional Security
 Set a password if you prefer it to the token:
 ```bash
-jupyter notebook password
+jupyter server password
 ```
 This generates a hash in the configuration file to protect your Jupyter server.
 
@@ -108,7 +108,7 @@ This generates a hash in the configuration file to protect your Jupyter server.
 ## 7. Additional Optimizations
 
 ### 7.1 Keep the Server Running with `tmux` or `screen`
-To prevent Jupyter from stopping when you disconnect, use `tmux` or `screen`: [[screen]]
+To prevent Jupyter from stopping when you disconnect, use [[tmux]] or [[screen]].
 ### 7.2 Verify Available Kernels
 If you have multiple Conda environments, ensure they are registered as kernels:
 ```bash

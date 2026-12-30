@@ -4,9 +4,8 @@
 # 0. Environment name (change as desired)
 export ENV_NAME="VE"
 
-# 1. Create & activate env (Python 3.10: needed for tol-colors and stable JAX)
-conda update -n base -c defaults conda -y
-conda create --name $ENV_NAME python=3.10 -y
+# 1. Create & activate env (recent JAX versions need Python 3.12 or later)
+conda create --name $ENV_NAME python=3.12 -y
 conda activate $ENV_NAME
 
 # 2. conda-forge (strict priority) + core scientific packages & debugger
@@ -18,8 +17,9 @@ conda install numpy scipy astropy cython h5py matplotlib pandas pytest iminuit i
 pip install notebook jupyterlab ipykernel
 python -m ipykernel install --user --name=$ENV_NAME --display-name "Python ($ENV_NAME)"
 
-# 4. JAX with CUDA 12 (check drivers first with `nvidia-smi`)
-pip install -U "jax[cuda12]"
+# 4. JAX with GPU: cuda13 needs NVIDIA driver 580 or later (check with `nvidia-smi`),
+#    cuda12 is for older drivers
+pip install -U "jax[cuda13]"
 
 # 5. Paul Tol colorblind-safe palettes
 pip install tol-colors
@@ -30,14 +30,13 @@ pip install tol-colors
 ### Option 1: Install PyTorch
 PyTorch is a popular deep learning framework, but it is optional if you are not working on machine learning projects.
 ```bash
-# Install PyTorch with CPU support (default option for compatibility)
-conda install pytorch torchvision torchaudio cpuonly -c pytorch -y
+# With GPU: choose the index for your driver at https://pytorch.org/get-started/locally/
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu132
+
+# Without GPU
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
 ```
-If you have a GPU and want to enable GPU acceleration, replace `cpuonly` with your CUDA version (e.g., 11.8):
-```bash
-# Install PyTorch with GPU support
-pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118
-```
+PyTorch no longer publishes conda packages in its `pytorch` channel. The `pip` packages include their own CUDA libraries, so they only need the NVIDIA driver.
 ---
 ### Option 2: Install BACCO
 **BACCO** is a library for cosmological emulators, useful in research for fast interpolation of theoretical predictions.
@@ -71,7 +70,8 @@ Run the following script to check different libs and packages: [[validate_enviro
 ## Step 5: Save and Share the Environment
 ```bash
 # Export the environment to a YAML file
-conda env export > VE.yml
+conda env export > VE.yml                  # exact copy, for the same system
+conda env export --from-history > VE.yml   # only what you asked conda for (no pip packages)
 
 # Recreate the environment later or on another machine
 conda env create -f VE.yml

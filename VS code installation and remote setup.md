@@ -4,8 +4,7 @@
 2. **Install the package**      Open a terminal, navigate to the download directory, and install:
    ```bash
    cd ~/Downloads
-   sudo dpkg -i code_1.96.3-1736454372_amd64.deb
-   sudo apt --fix-broken install # Fix dependencies if needed
+   sudo apt install ./code_*_amd64.deb   # apt also installs the dependencies
      ```
 3. **Verify installation** Check the installed version and ensure VS Code runs:
    ```bash
@@ -96,7 +95,9 @@ If previous attempts created issues, clear the cached server installation:
 ```bash
 rm -rf ~/.vscode-server
 ```
-Reconnect after clearing the cache.
+Reconnect after clearing the cache. This also deletes the extensions installed on the server.
+### **4. The Terminal of VS Code Does Not Have Your New Configuration**
+The server keeps the environment it had when it started. Run **Remote-SSH: Kill VS Code Server on Host** from the Command Palette and reconnect. This closes the open terminals and what runs in them, except for `tmux` sessions.
 
 
 
@@ -131,7 +132,7 @@ Reconnect after clearing the cache.
    ```
    Python: Select Interpreter
    ```
-2. Select the path to the Pyt---hon interpreter in your Conda environment:
+2. Select the path to the Python interpreter in your Conda environment:
    ```
    /path/to/miniconda3/envs/my_env/bin/python
    ```
@@ -139,7 +140,7 @@ Reconnect after clearing the cache.
 
 
 
-# ** Run Jupyter Notebooks on the Remote Server Using VS Code's Jupyter Integration**
+# **Run Jupyter Notebooks on the Remote Server Using VS Code's Jupyter Integration**
 
 ### Step 1: Install the Jupyter Extension in VS Code
 1. Open the Extensions tab in VS Code (**Ctrl+Shift+X**).
@@ -165,6 +166,6 @@ Reconnect after clearing the cache.
 
 
 
-# Other usefull tools
+# Other useful tools
 [[git guide]]
 [[codeium guide]]

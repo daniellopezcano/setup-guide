@@ -9,11 +9,8 @@ mkdir -p ~/.local/bin
 mv rclone-*-linux-amd64/rclone ~/.local/bin/
 rm -r rclone-*-linux-amd64 rclone-current-linux-amd64.zip
 
-# Add rclone to PATH (if not already in ~/.local/bin)
-echo 'export PATH=$HOME/.local/bin:$PATH' >> ~/.bashrc
-source ~/.bashrc
-
 ```
+`~/.local/bin` is already in the `PATH` with the configuration of this repository.
 
 ---
 ## **2. Configuring rclone**
@@ -47,57 +44,64 @@ A "remote" was configured in `rclone` to connect to Google Drive.
 
 ---
 ## **3. Manual Folder Synchronization**
-A manual synchronization of a local folder with a remote folder in Google Drive was performed.
+`rclone sync` makes the remote folder **equal** to the local one: what you delete locally is also deleted in Google Drive. If the local folder is empty by mistake, the remote one is emptied too. Two options protect you:
 
-### **Command used**
+- `--dry-run` shows what would happen without doing it. Always use it the first time.
+- `--backup-dir` moves deleted and replaced files to another remote folder instead of losing them.
+
 ```bash
-rclone sync /home/your_user/Documents/1.personal gdrive:1.personal --log-file=/home/your_user/logs/rclone_1.personal.log --log-level INFO
+mkdir -p ~/logs
+rclone sync ~/Documents/1.personal gdrive:1.personal \
+    --backup-dir "gdrive:backup/1.personal/$(date +%F)" \
+    --log-file ~/logs/rclone_1.personal.log --log-level INFO --dry-run
 ```
-
-### **Command Explanation**
-- `/home/your_user/Documents/1.personal`: Local folder to synchronize.
-- `gdrive:1.personal`: Remote folder in Google Drive where data is synchronized.
-- `--log-file=/home/your_user/logs/rclone_1.personal.log`: Specifies a file where the process logs are saved.
-- `--log-level INFO`: Sets the log detail level.
+Read the log, and repeat the command without `--dry-run`.
 
 ---
 ## **4. Automating Synchronization with cron**
-To perform automatic synchronizations, periodic tasks were configured using `cron`.
+Save this script as `~/.local/bin/gdrive-sync`, with your own folders, and make it executable with `chmod +x`:
+```bash
+#!/usr/bin/env bash
+# Synchronize some folders with Google Drive.
+set -uo pipefail
+cd "$HOME/Documents" || exit 1
+mkdir -p "$HOME/logs"
 
-### **Steps followed**
-1. Edit the scheduled tasks:
-    ```bash
-    crontab -e
-    ```
-2. Add the following lines to the `crontab` file:
-    ```bash
-*/5 * * * * rclone sync /home/your_user/Documentos/1.personal gdrive:1.personal --log-file=/home/your_user/logs/rclone_1.personal.log --log-level INFO
-*/5 * * * * rclone sync /home/your_user/Documentos/2.documentacion gdrive:2.documentacion --log-file=/home/your_user/logs/rclone_2.documentacion.log --log-level INFO
-*/5 * * * * rclone sync /home/your_user/Documentos/obsidian gdrive:obsidian --log-file=/home/your_user/logs/rclone_obsidian.log --log-level INFO
-0 3 * * * rclone sync /home/your_user/Documentos/1.personal gdrive:1.personal --log-file=/home/your_user/logs/rclone_1.personal.log --log-level INFO || echo "Error: Google Drive sync 1.personal" | mail -s "rclone ERROR 1.personal" your.email@gmail.com
-0 3 * * * rclone sync /home/your_user/Documentos/2.documentacion gdrive:2.documentacion --log-file=/home/your_user/logs/rclone_2.documentacion.log --log-level INFO || echo "Error: Google Drive sync  2.documentacion" | mail -s "rclone ERROR 2.documentacion" your.email@gmail.com
-0 3 * * * rclone sync /home/your_user/Documentos/obsidian gdrive:obsidian --log-file=/home/your_user/logs/rclone_obsidian.log --log-level INFO || echo "Error: Google Drive sync  obsidian" | mail -s "rclone ERROR obsidian" your.email@gmail.com
-    ```
-    
-### **Explanation of the lines**
-- `*/5 * * * *`: Executes the command every 5 minutes.
-- `rclone sync`: Command to synchronize folders.
-- `--log-file`: Saves logs to a specific file.
-- `--log-level INFO`: Ensures relevant synchronization details are logged.
+# If the previous synchronization is still running, do nothing.
+exec 9>"$HOME/logs/gdrive-sync.lock"
+flock -n 9 || exit 0
+
+status=0
+for folder in 1.personal 2.documentacion obsidian; do
+    "$HOME/.local/bin/rclone" sync "$folder" "gdrive:$folder" \
+        --backup-dir "gdrive:backup/$folder/$(date +%F)" \
+        --max-delete 200 \
+        --log-file "$HOME/logs/rclone_$folder.log" --log-level NOTICE || status=1
+done
+exit "$status"
+```
+Then open the scheduled tasks with `crontab -e` and add:
+```
+*/15 * * * * /home/your_user/.local/bin/gdrive-sync
+```
+- `*/15 * * * *`: every 15 minutes.
+- `flock` prevents two synchronizations at the same time.
+- `--max-delete 200` stops if more than 200 files would be deleted, which usually means a mistake.
+- `--log-level NOTICE` writes only problems, so the logs stay small.
 
 ---
 ## **5. Verifying the Functionality**
 To ensure synchronization works correctly:
-1. Manually execute one of the synchronization commands:
+1. Compare both sides without changing anything:
     ```bash
-    rclone sync /home/your_user/Documents/1.personal gdrive:1.personal --log-file=/home/your_user/logs/rclone_1.personal.log --log-level INFO
+    rclone check ~/Documents/1.personal gdrive:1.personal
     ```
 2. Check the contents of the log file:
     ```bash
     tail -f ~/logs/rclone_1.personal.log
     ```
 
-### **Example Log Output**
+### **Example Log Output** (with `--log-level INFO`)
 ```
 Transferred:   	          0 B / 0 B, -, 0 B/s, ETA -
 Checks:               442 / 442, 100%

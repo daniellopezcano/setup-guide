@@ -1,24 +1,23 @@
-(https://docs.conda.io/projects/miniconda/en/latest/)
-Miniconda is a lightweight Python distribution that includes `conda`, a powerful environment and package manager. Follow these steps to install it:
+# Miniconda
+
+[Miniconda](https://docs.conda.io/projects/miniconda/en/latest/) installs `conda`, which manages Python versions, packages and separate environments. It does not need `sudo`.
+
 ```bash
-# Navigate to the desired directory
-cd ~
+wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh -O /tmp/miniconda.sh
+bash /tmp/miniconda.sh -b -p ~/.miniconda3
+rm /tmp/miniconda.sh
 
-# Create a directory for Miniconda
-mkdir -p ~/miniconda3
-
-# Download the latest installer
-wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh -O ~/miniconda3/miniconda.sh
-
-# Run the installer
-bash ~/miniconda3/miniconda.sh -b -u -p ~/miniconda3
-
-# Remove the installer to save space
-rm -rf ~/miniconda3/miniconda.sh
-
-# After installing, close and reopen your terminal application or refresh it by running the following command:
-source ~/miniconda3/bin/activate
-
-# To initialize conda on all available shells, run the following command:
-conda init --all
+# Use the community channel, and do not mix it with others
+~/.miniconda3/bin/conda config --add channels conda-forge
+~/.miniconda3/bin/conda config --set channel_priority strict
 ```
+
+Then run `scripts/install.sh` and open a new terminal. The configuration finds conda in `~/.miniconda3` or `~/miniconda3`; for another place, set `CONDA_ROOT` in `~/.config/shell/local.sh`.
+
+If you do not use the configuration of this repository, run `~/.miniconda3/bin/conda init zsh` (or `bash`) instead.
+
+## Good habits
+
+- Do not install packages in `base`. Create one environment per project: [[Setup Python Virtual Environments]].
+- Free the space of old downloads from time to time: `conda clean --all`.
+- See the size of each environment: `du -sh ~/.miniconda3/envs/*`.

@@ -17,7 +17,7 @@ ssh-keygen -t ed25519 -C "your.email@gmail.com"
   Enter file in which to save the key (/home/youruser/.ssh/id_ed25519): /home/youruser/.ssh/id_ed25519_myserver
   ```
 - Optionally, add a passphrase for extra security.
-e- **Parameters**:
+- **Parameters**:
   - `-t ed25519`: Specifies the type of key (Ed25519 is faster and more secure than RSA).
   - `-C "your.email@example.com"`: Adds an identifier for the key, typically your email.
 To copy the content of the public key file, run:
@@ -44,10 +44,8 @@ Host server.example.org
     IdentityFile ~/.ssh/id_ed25519_myserver  # Change name to the specific id_key
     PubkeyAuthentication yes
     PreferredAuthentications publickey
-    KexAlgorithms +diffie-hellman-group14-sha1
-    LogLevel DEBUG
-	ServerAliveInterval 60
-	ServerAliveCountMax 10
+    ServerAliveInterval 60
+    ServerAliveCountMax 10
 ```
 - **`Host server.example.org`** → Defines a shortcut name for the SSH connection.
 - **`HostName server.example.org`** → Specifies the actual remote server address.
@@ -55,14 +53,19 @@ Host server.example.org
 - **`IdentityFile ~/.ssh/id_ed25519_myserver`** → Specifies the private key file for authentication.
 - **`PubkeyAuthentication yes`** → Enables authentication using a public key.
 - **`PreferredAuthentications publickey`** → Sets public key authentication as the preferred method.
-- **`KexAlgorithms +diffie-hellman-group14-sha1`** → Adds an older key exchange algorithm for compatibility.
-- **`LogLevel DEBUG`** → Enables detailed logging for debugging connection issues.
 - **`ServerAliveInterval 60`** → Sends a keep-alive packet every 60 seconds to maintain the connection.
 - **`ServerAliveCountMax 10`** → Allows up to 10 missed keep-alive packets before disconnecting.
-## Step 4: Add the Key to the SSH Agent
-Activate the SSH agent and add the new key:
+
+Only for a very old server that fails with `no matching key exchange method found`, add `KexAlgorithms +diffie-hellman-group14-sha1` to that host. It is a weak algorithm, so do not use it for the others. To debug a connection, use `ssh -v` instead of changing the file.
+
+The private keys and the configuration must be readable only by you:
 ```bash
-eval "$(ssh-agent -s)"
+chmod 700 ~/.ssh
+chmod 600 ~/.ssh/config ~/.ssh/id_*
+```
+## Step 4: Add the Key to the SSH Agent
+Only needed if the key has a passphrase, so that you type it once. On a desktop the agent is already running; if `ssh-add -l` says that it cannot connect, start one first with `eval "$(ssh-agent -s)"`.
+```bash
 ssh-add ~/.ssh/id_ed25519_myserver
 ```
 ## Step 5: Access the Remote Server
@@ -72,6 +75,11 @@ ssh your_user@server.example.org
 ```
 Enter your password when prompted.
 ## Step 6: Set Up the SSH Key on the Remote Server
+The easy way, from your **local** machine:
+```bash
+ssh-copy-id -i ~/.ssh/id_ed25519_myserver.pub your_user@server.example.org
+```
+If `ssh-copy-id` is not available, do it by hand:
 1. On the remote server, create the `.ssh` directory if it does not exist and set appropriate permissions:
    ```bash
    mkdir -p ~/.ssh
@@ -92,3 +100,17 @@ From your local machine, test the connection to ensure it works without requirin
 ssh your_user@server.example.org -v
 ```
 You should be logged in without being prompted for a password.
+## Step 8: Protect your own SSH server
+If other people can reach your machine through SSH, accept only keys. **First check that you can log in with your key, and keep a session open while you change this**: a mistake can lock you out. Everyone who uses the machine needs a key.
+
+Create `/etc/ssh/sshd_config.d/10-hardening.conf` with `sudo`:
+```
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+```
+```bash
+sudo sshd -t && sudo systemctl reload ssh     # check the syntax, then apply
+sudo sshd -T | grep -Ei 'permitroot|passwordauth'
+```
+The first value found wins, so the `Include` line must be at the top of `/etc/ssh/sshd_config`, as in Debian. If you need passwords for some users, keep them but at least disable the access of `root`, and install `fail2ban`.

@@ -25,6 +25,24 @@
 | `cp source destination`        | Copy a file or directory.                          |
 | `mv source destination`        | Move or rename a file or directory.                |
 | `find /path -name "filename"`  | Search for a file or directory in a specific path.  |
+## Modern tools
+
+Installed by `scripts/install.sh`; see [[Install Advanced Terminal Tools]].
+
+| **Command** | **Description** |
+| --- | --- |
+| `rg "text"` | Search text in all files below this folder |
+| `rg -l "text" -g '*.py'` | Names of the Python files that contain it |
+| `fd name` | Find files by name |
+| `fd -e fits -x ls -lh` | Run a command for each `.fits` file |
+| `z name` / `zi` | Go to a visited folder / choose it from a list |
+| `ll` / `lt` | Detailed list / tree |
+| `bat file` | Show a file with colors |
+| `duf` / `dust` / `ncdu folder` | Disk space / size of folders / explore them |
+| `btop` / `nvtop` | Monitor the system / the GPU |
+| `extract file` / `mkcd folder` | Extract any archive / create and enter a folder |
+| `sysmon status` | Memory, disks and temperatures: [[System monitoring]] |
+| `tldr command` | Examples of a command |
 ## Process and System Management
 
 | **Shortcut/Command**  | **Description**                                     |
@@ -35,7 +53,7 @@
 | `pkill process_name`  | Terminate a process by its name.                    |
 | `uptime`              | Show how long the system has been running.          |
 | `df -h`               | Display disk usage in a human-readable format.      |
-| `du -bhs folder_name` | Show the size of a directory.                       |
+| `du -hs folder_name`  | Show the size of a directory.                       |
 | `free -h`             | Show available and used RAM.                        |
 | `uname -a`            | Display system information.                         |
 ## Package Management (apt)
@@ -64,44 +82,29 @@
 | -------------------- | ------------------------------------------------- |
 | `Tab`                | Advanced autocompletion.                          |
 | `Ctrl+K`             | Clear from the cursor to the end of the line.     |
+| `Esc` `Esc`          | Add `sudo` to the command.                        |
+| `→`                  | Accept the suggestion shown in gray.              |
 | `Ctrl+A`             | Move the cursor to the beginning of the line.     |
 | `Ctrl+E`             | Move the cursor to the end of the line.           |
 | `Ctrl+W`             | Delete the word to the left of the cursor.        |
-| `Ctrl+T`             | Swap the last two characters before the cursor.   |
 | `Ctrl+Y`             | Paste the last deleted text.                      |
-| `source ~/.zshrc`    | Reload Zsh configuration.                         |
+| `exec zsh`           | Reload Zsh configuration.                         |
 | `setopt auto_pushd`  | Enable automatic pushd (directory stack).         |
 | `d`                  | Show the directory stack.                         |
 | `pushd dir`          | Push a directory onto the stack and switch to it. |
 | `popd`               | Pop the top directory off the stack.              |
-##  Fzf (Fuzzy Finder)
+## Fzf (Fuzzy Finder)
 
-| **Shortcut/Command**                                                      | **Description**                                                |                                                   |
-| ------------------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------- |
-| `fzf`                                                                     | Start an interactive search in the current directory.          |                                                   |
-| `find .                                                                   | fzf`                                                           | Search files in the current directory with `fzf`. |
-| `grep "pattern"                                                           | fzf`                                                           | Filter `grep` results interactively with `fzf`.   |
-| `Alt+C`                                                                   | Quickly navigate between directories.                          |                                                   |
-| `Ctrl+T`                                                                  | Search for files and insert their paths into the command line. |                                                   |
-| `fzf --preview 'bat --style=numbers --color=always --line-range :500 {}'` | Preview file content while searching.                          |                                                   |
-## Screen
+| **Shortcut/Command** | **Description** |
+| --- | --- |
+| `Ctrl+R` | Search the command history. |
+| `Ctrl+T` | Search for files and insert their paths into the command line. |
+| `Alt+C` | Search for a folder and enter it. |
+| `vim **` then `Tab` | Complete a path by searching. |
+| <code>command &#124; fzf</code> | Choose one line of the output of any command. |
+## Persistent sessions
 
-| **Shortcut/Command**      | **Description**                                                |                              |
-| ------------------------- | -------------------------------------------------------------- | ---------------------------- |
-| `screen -S session_name`  | Start a new `screen` session with a custom name.               |                              |
-| `Ctrl+a+d`                | Detach from the current session, leaving it in the background. |                              |
-| `screen -ls`              | List all active `screen` sessions.                             |                              |
-| `screen -r session_name`  | Reattach to a specific detached session by name.               |                              |
-| `Ctrl+a+c`                | Create a new window within the session.                        |                              |
-| `Ctrl+a n` / `Ctrl+a p`   | Switch to the next/previous window.                            |                              |
-| `Ctrl+a w`                | List all windows in the current session.                       |                              |
-| `Ctrl+a S`                | Split the screen horizontally into multiple regions.           |                              |
-| `Ctrl+a                   | `                                                              | Split the screen vertically. |
-| `Ctrl+a Tab`              | Switch between split regions.                                  |                              |
-| `Ctrl+a X`                | Close the active region.                                       |                              |
-| `Ctrl+a H`                | Start logging the session output to `screenlog.0`.             |                              |
-| `Ctrl+a :multiuser on`    | Enable multiuser mode to share the session.                    |                              |
-| `Ctrl+a :acladd username` | Grant another user access to the session (on the same system). |                              |
+See [[tmux]] and [[screen]].
 
 ## TRIM
 
@@ -109,9 +112,8 @@
 |----------------------------------|---------------------------------------------------------|
 | `sudo fstrim -v /`               | Execute TRIM manually on the root partition.            |
 | `sudo fstrim -v /home`           | Execute TRIM manually on the `/home` partition.         |
-| `sudo systemctl start fstrim.timer` | Enable automatic TRIM.                                |
 | `systemctl status fstrim.timer`  | Verify if the TRIM timer is active.                     |
-| `sudo systemctl enable fstrim.timer` | Set TRIM to run automatically at regular intervals. |
+| `sudo systemctl enable --now fstrim.timer` | Run TRIM automatically every week. |
 ## lm-sensors
 
 | **Shortcut/Command**  | **Description**                                               |
@@ -125,7 +127,7 @@
 | **Command**                          | **Description**                                                    |
 |--------------------------------------|--------------------------------------------------------------------|
 | `conda create --name env_name`       | Create a new environment.                                          |
-| `conda create --name env_name python=3.9` | Create a new environment with Python 3.9.                         |
+| `conda create --name env_name python=3.12` | Create a new environment with Python 3.12.                       |
 | `conda remove --name env_name --all` | Remove an environment and all its packages.                       |
 | `conda env list`                     | List all available environments.                                   |
 | `conda activate env_name`            | Activate an environment.                                           |
