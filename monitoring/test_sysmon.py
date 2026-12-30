@@ -5,6 +5,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import mail
 import storage
@@ -76,6 +77,47 @@ class Temperatures(unittest.TestCase):
 
     def test_sensor_without_limit_is_ignored(self):
         self.assertEqual(self.check(127000, None), [])
+
+
+class Gpu(unittest.TestCase):
+    NVIDIA, INTEL = ("0x10de", "0x030000"), ("0x8086", "0x030000")
+
+    def check(self, nvidia_smi, *devices):
+        """Run the check with a fake nvidia-smi (a shell command) and PCI devices."""
+        with tempfile.TemporaryDirectory() as root:
+            programs, pci = Path(root, "bin"), Path(root, "pci")
+            programs.mkdir()
+            if nvidia_smi:
+                (programs / "nvidia-smi").write_text(f"#!/bin/sh\n{nvidia_smi}\n")
+                (programs / "nvidia-smi").chmod(0o755)
+            for i, (vendor, device_class) in enumerate(devices):
+                device = pci / str(i)
+                device.mkdir(parents=True)
+                (device / "vendor").write_text(f"{vendor}\n")
+                (device / "class").write_text(f"{device_class}\n")
+            sample = {}
+            with mock.patch.dict(os.environ, PATH=str(programs)):
+                results = sysmon.check_gpu({"gpu_temp_c": 88}, sample, pci)
+            return [(r.name, r.bad) for r in results], sample
+
+    def test_working_gpus(self):
+        results, sample = self.check("echo '0, 50, 100, 1000, 7'; echo '1, 90, 500, 1000, 3'",
+                                     self.INTEL, self.NVIDIA, self.NVIDIA)
+        self.assertEqual(results, [("gpu driver", False), ("gpu 0", False), ("gpu 1", True)])
+        self.assertEqual(sample, {"gpu": 7, "gpu_memory": 50, "gpu_temp": 90})
+
+    def test_working_gpu_that_is_not_in_the_pci_list(self):
+        self.assertEqual(self.check("echo '0, 50, 100, 1000, 7'")[0],
+                         [("gpu driver", False), ("gpu 0", False)])
+
+    def test_broken_driver_is_a_problem_only_with_a_gpu(self):
+        for broken in ("exit 9", "echo 'No devices were found'"):
+            self.assertEqual(self.check(broken, self.INTEL, self.NVIDIA)[0], [("gpu driver", True)])
+            self.assertEqual(self.check(broken, self.INTEL), ([], {}))
+            self.assertEqual(self.check(broken, ("0x10de", "0x040300")), ([], {}))  # only audio
+
+    def test_without_nvidia_smi(self):
+        self.assertEqual(self.check(None, self.INTEL), ([], {}))
 
 
 class Storage(unittest.TestCase):

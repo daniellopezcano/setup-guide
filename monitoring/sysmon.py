@@ -130,7 +130,20 @@ def check_temperatures(limits, sample, root=Path("/sys/class/hwmon")):
     return [Result("temperature", bool(hot), text)]
 
 
-def check_gpu(limits, sample):
+def has_nvidia_gpu(pci):
+    for device in pci.glob("*"):
+        try:
+            if ((device / "vendor").read_text().strip() == "0x10de"
+                    and (device / "class").read_text().startswith("0x03")):  # display
+                return True
+        except OSError:
+            continue
+    return False
+
+
+def check_gpu(limits, sample, pci=Path("/sys/bus/pci/devices")):
+    """Check the NVIDIA GPUs. Nothing to check on a machine without them, even
+    if the driver is installed: there nvidia-smi always fails."""
     if not shutil.which("nvidia-smi"):
         return []
     try:
@@ -149,6 +162,8 @@ def check_gpu(limits, sample):
             results.append(Result(f"gpu {index}", temp >= limits["gpu_temp_c"], text))
         return [Result("gpu driver", False, "gpu driver responds"), *results]
     except (OSError, ValueError, subprocess.SubprocessError) as error:
+        if not has_nvidia_gpu(pci):
+            return []
         return [Result("gpu driver", True, f"gpu driver: nvidia-smi failed: {error}")]
 
 

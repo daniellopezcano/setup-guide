@@ -21,7 +21,7 @@ An email at the moment when a problem starts, and another when it ends:
 | Memory | More than 90% used, not counting the cache. The email lists the largest processes |
 | Each disk | More than 90% of the space or inodes used, or not mounted |
 | Temperatures | A sensor is within 5 °C of the critical limit declared by the hardware |
-| GPU | Hotter than 88 °C, or the driver does not respond |
+| GPU | Hotter than 88 °C, or the driver does not respond. Skipped if there is no NVIDIA GPU |
 
 - A problem must appear in 3 checks in a row, so a short peak sends nothing.
 - If an email cannot be sent, it is kept and tried again after 30 minutes.
