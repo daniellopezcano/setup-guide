@@ -1,7 +1,7 @@
 # ~/.config/sysmon/config.toml
 
 consecutive = 3      # alert (or recover) after this many equal checks in a row
-remind_hours = 24    # repeat the email while the problem lasts
+remind_hours = 0     # repeat an alarm every so many hours; 0 = never, the daily report shows it
 
 # Each one must be a mount point: sysmon also warns if a disk is not mounted.
 disks = ["/", "/home"]
@@ -19,3 +19,7 @@ to = "your.email@gmail.com"
 smtp_host = "smtp.gmail.com"
 smtp_port = 465
 password_file = "~/.config/sysmon/smtp_password"   # chmod 600, only the app password
+
+[report]
+hour = 8             # the daily report is sent after this hour
+min_change_gib = 1   # smallest change of a folder that is shown

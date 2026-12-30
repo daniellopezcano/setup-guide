@@ -29,7 +29,7 @@ Files it replaces are saved in `~/.local/state/setup-guide/`. Because the instal
 | --- | --- |
 | `dotfiles/` | Configuration of zsh, bash, tmux and git, and the list of tools |
 | `scripts/install.sh` | Installs all of the above |
-| `monitoring/` | `sysmon`: email alerts for memory, disks, temperatures and GPU |
+| `monitoring/` | `sysmon`: alarm emails and a daily report of use, disks and space by user |
 | `*.md` | The guides |
 
 ## Guides, in the order of a new installation
@@ -40,7 +40,7 @@ Files it replaces are saved in `~/.local/state/setup-guide/`. Because the instal
 4. **Persistent sessions**: [tmux](tmux.md) or [screen](screen.md)
 5. **Python**: [virtual environments](Setup%20Python%20Virtual%20Environments.md) and a [script to validate them](validate_environment.py.md)
 6. **GPU**: [NVIDIA driver, CUDA and PyTorch](Installing%20CUDA,%20cuDNN,%20and%20pytorch.md), with a [PyTorch example](pytorch%20example.md)
-7. **Monitoring**: [email alerts with sysmon](System%20monitoring.md) and [sending emails from Python](How%20to%20Send%20Emails%20from%20Python.md)
+7. **Monitoring**: [alarms and daily report with sysmon](System%20monitoring.md) and [sending emails from Python](How%20to%20Send%20Emails%20from%20Python.md)
 8. **Remote access**: [SSH keys](SSH%20Keygen.md) and [jump hosts](SSH%20Setup%20with%20a%20Jump%20Host%20for%20Direct%20Remote%20Access.md)
 9. **Editors**: [VS Code, local and remote](VS%20code%20installation%20and%20remote%20setup.md), [Codeium](codeium%20guide.md) and [Jupyter in the browser](remote_jupyter_from_browser.md)
 10. **Backups**: [Google Drive with rclone](Sync%20Google%20Drive%20&%20Linux%20with%20rclone.md)

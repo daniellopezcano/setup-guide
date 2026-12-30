@@ -1,9 +1,13 @@
 """Run with: python3 -m unittest discover monitoring"""
 
+import os
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
+import mail
+import storage
 import sysmon
 from sysmon import Result
 
@@ -32,6 +36,12 @@ class Alerts(unittest.TestCase):
         self.assertEqual(self.feed(alerts, True, now=DAY + 100), ["STILL: x"])
 
 
+class Reminders(unittest.TestCase):
+    def test_zero_means_never(self):
+        alerts = {"x": {"active": True, "streak": 0, "notified": 0}}
+        self.assertEqual(sysmon.update_alerts(alerts, [Result("x", True, "x")], 9 * DAY, 3, 0), [])
+
+
 class Delivery(unittest.TestCase):
     def test_failure_keeps_messages_and_waits(self):
         state = {"pending": ["a"], "retry_at": 0}
@@ -42,10 +52,10 @@ class Delivery(unittest.TestCase):
             raise OSError("no network")
 
         with self.assertLogs("sysmon", "ERROR"):
-            sysmon.deliver({}, state, 1000, broken)
-        sysmon.deliver({}, state, 1060, broken)
+            sysmon.deliver({}, state, [], 1000, broken)
+        sysmon.deliver({}, state, [], 1060, broken)
         self.assertEqual((len(calls), state["pending"]), (1, ["a"]))
-        sysmon.deliver({}, state, 1000 + sysmon.EMAIL_RETRY_SECONDS, lambda *args: None)
+        sysmon.deliver({}, state, [], 1000 + sysmon.EMAIL_RETRY_SECONDS, lambda *args: None)
         self.assertEqual(state, {"pending": [], "retry_at": 0})
 
 
@@ -58,7 +68,7 @@ class Temperatures(unittest.TestCase):
             (chip / "temp1_input").write_text(f"{value}\n")
             if critical is not None:
                 (chip / "temp1_crit").write_text(f"{critical}\n")
-            return sysmon.check_temperatures({"temp_margin_c": 5}, Path(root))
+            return sysmon.check_temperatures({"temp_margin_c": 5}, {}, Path(root))
 
     def test_limits(self):
         self.assertFalse(self.check(90000, 100000)[0].bad)
@@ -66,6 +76,53 @@ class Temperatures(unittest.TestCase):
 
     def test_sensor_without_limit_is_ignored(self):
         self.assertEqual(self.check(127000, None), [])
+
+
+class Storage(unittest.TestCase):
+    def test_scan_adds_up_and_counts_links_once(self):
+        with tempfile.TemporaryDirectory() as root:
+            deep = Path(root, "a/b/c/d")
+            deep.mkdir(parents=True)
+            (deep / "file").write_bytes(b"x" * 100_000)
+            os.link(deep / "file", Path(root, "a/link"))
+            folders, unreadable = storage.scan_disk(root)
+        self.assertEqual(unreadable, 0)
+        self.assertEqual(set(folders), {f"{root}/a", f"{root}/a/b"})
+        total = sum(sum(users.values()) for users in folders.values())
+        self.assertTrue(100_000 <= total < 200_000)
+
+    def test_changes(self):
+        def snapshot(folders):
+            return {"disks": {"/d": {"folders": folders}}}
+        old = snapshot({"/d/a": {"ana": 100, "eva": 5}, "/d/gone": {"eva": 50}})
+        new = snapshot({"/d/a": {"ana": 10, "eva": 6}, "/d/new": {"ana": 70}})
+        self.assertEqual(storage.changes(new, old, 10),
+                         [(-90, "/d/a", "ana"), (70, "/d/new", "ana"), (-50, "/d/gone", "eva")])
+
+
+class DailyReport(unittest.TestCase):
+    def build(self, percent=50, bad=False, before=None):
+        gib = mail.GIB
+
+        def snapshot(used, when):
+            return {"time": when, "disks": {"/d": {"used": used * gib, "free": (100 - used) * gib,
+                    "unreadable": 0, "folders": {"/d/<b>x": {"ana": used * gib}}}}}
+        now = time.time()
+        history = [{"time": now - 60 * i, "cpu": 10.0, "memory": None} for i in range(1440, 0, -1)]
+        old = None if before is None else snapshot(before, now - DAY)
+        return mail.daily([Result("disk /d", bad, "disk /d")], [], history,
+                          (snapshot(percent, now), old, None), {"disk_percent": 90}, gib, now, DAY)
+
+    def test_levels(self):
+        self.assertIn("Everything is fine", self.build()[0])
+        self.assertIn("something to look at", self.build(percent=85)[0])
+        self.assertIn("Needs attention", self.build(percent=95, bad=True)[0])
+
+    def test_deleted_data_is_shown_and_names_are_escaped(self):
+        _, text, html = self.build(percent=50, before=80)
+        self.assertIn("-30.0 GiB /d/<b>x (ana)", text)
+        self.assertIn("−30.0 GiB", html)
+        self.assertNotIn("<b>x", html)
 
 
 if __name__ == "__main__":

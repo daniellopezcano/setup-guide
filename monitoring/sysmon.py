@@ -1,16 +1,20 @@
 #!/usr/bin/python3
-"""Check memory, disks and temperatures, and email when something is wrong.
+"""Watch this machine: an alarm email when a limit is reached, and a daily report.
 
-    sysmon status       print the current values
-    sysmon check        run the checks once (this is what cron calls)
-    sysmon test-email   send a test message
+    sysmon status         print the current values
+    sysmon set-password   save the app password of the email account and test it
+    sysmon check          run the checks once (cron, every minute)
+    sysmon report         send the daily report if it is due (cron, every hour)
+    sysmon report --now   send it now; with --output FILE, only write it to a file
 
 Only needs the Python 3.11+ of Debian. Settings: ~/.config/sysmon/config.toml
 Log and state: ~/.local/state/sysmon/
 """
 
 import argparse
+import csv
 import fcntl
+import getpass
 import json
 import logging
 import logging.handlers
@@ -23,13 +27,21 @@ import subprocess
 import sys
 import time
 import tomllib
+from datetime import date, datetime
 from email.message import EmailMessage
 from pathlib import Path
 from typing import NamedTuple
 
+import mail
+import storage
+
 CONFIG = Path("~/.config/sysmon/config.toml").expanduser()
 STATE_DIR = Path("~/.local/state/sysmon").expanduser()
 EMAIL_RETRY_SECONDS = 30 * 60
+DAY = 24 * 3600
+HISTORY_DAYS = 35
+SAMPLE_FIELDS = ["time", "cpu", "memory", "gpu", "gpu_memory", "cpu_temp", "gpu_temp"]
+CPU_CHIPS = {"coretemp", "k10temp", "zenpower"}
 
 log = logging.getLogger("sysmon")
 
@@ -41,14 +53,16 @@ class Result(NamedTuple):
 
 
 # --- Checks ------------------------------------------------------------------
+# Each check returns its results and writes the values for the history in `sample`.
 
-def check_memory(limits):
+def check_memory(limits, sample):
     info = {}
     for line in Path("/proc/meminfo").read_text().splitlines():
         key, value = line.split(":")
         info[key] = int(value.split()[0]) / 1024**2  # GiB
     total, available = info["MemTotal"], info["MemAvailable"]
     percent = 100 * (total - available) / total
+    sample["memory"] = percent
     bad = percent >= limits["memory_percent"]
     text = f"memory {percent:.0f}% used, {available:.1f} of {total:.0f} GiB available"
     if bad:
@@ -86,7 +100,7 @@ def check_disks(disks, limits):
     return results
 
 
-def check_temperatures(limits, root=Path("/sys/class/hwmon")):
+def check_temperatures(limits, sample, root=Path("/sys/class/hwmon")):
     """Compare each sensor with the critical limit that the hardware declares.
 
     Sensors without that limit are skipped: they are often not connected and
@@ -103,6 +117,8 @@ def check_temperatures(limits, root=Path("/sys/class/hwmon")):
         if not 40 <= critical <= 150:
             continue
         chip = (sensor.parent / "name").read_text().strip()
+        if chip in CPU_CHIPS:
+            sample["cpu_temp"] = max(value, sample.get("cpu_temp", 0))
         label_file = sensor.with_name(f"{stem}_label")
         label = label_file.read_text().strip() if label_file.exists() else stem
         readings.append((critical - value, f"{chip} {label} {value:.0f}°C (critical {critical:.0f}°C)"))
@@ -114,18 +130,21 @@ def check_temperatures(limits, root=Path("/sys/class/hwmon")):
     return [Result("temperature", bool(hot), text)]
 
 
-def check_gpu(limits):
+def check_gpu(limits, sample):
     if not shutil.which("nvidia-smi"):
         return []
     try:
         out = subprocess.run(
-            ["nvidia-smi", "--query-gpu=index,temperature.gpu,memory.used,memory.total",
+            ["nvidia-smi", "--query-gpu=index,temperature.gpu,memory.used,memory.total,utilization.gpu",
              "--format=csv,noheader,nounits"],
             capture_output=True, text=True, timeout=30, check=True,
         ).stdout
         results = []
         for line in out.splitlines():
-            index, temp, used, total = (int(x) for x in line.split(","))
+            index, temp, used, total, load = (int(x) for x in line.split(","))
+            # With several GPUs the history keeps the busiest one.
+            for key, value in [("gpu", load), ("gpu_memory", 100 * used / total), ("gpu_temp", temp)]:
+                sample[key] = max(value, sample.get(key, 0))
             text = f"gpu {index} {temp}°C, {used} of {total} MiB used"
             results.append(Result(f"gpu {index}", temp >= limits["gpu_temp_c"], text))
         return [Result("gpu driver", False, "gpu driver responds"), *results]
@@ -133,14 +152,60 @@ def check_gpu(limits):
         return [Result("gpu driver", True, f"gpu driver: nvidia-smi failed: {error}")]
 
 
-def run_checks(config):
+def run_checks(config, sample=None):
     limits = config["limits"]
+    sample = {} if sample is None else sample
     return [
-        *check_memory(limits),
+        *check_memory(limits, sample),
         *check_disks(config["disks"], limits),
-        *check_temperatures(limits),
-        *check_gpu(limits),
+        *check_temperatures(limits, sample),
+        *check_gpu(limits, sample),
     ]
+
+
+# --- History -------------------------------------------------------------------
+
+def cpu_percent(previous):
+    """CPU use since the previous call. Returns (percent or None, new counters)."""
+    times = [int(x) for x in Path("/proc/stat").read_text().splitlines()[0].split()[1:9]]
+    total, idle = sum(times), times[3] + times[4]
+    counters = [total, idle]
+    if not previous or total <= previous[0]:  # first run, or the machine restarted
+        return None, counters
+    return 100 * (1 - (idle - previous[1]) / (total - previous[0])), counters
+
+
+def save_sample(sample, directory, now):
+    """Add one line to the file of today, and delete the oldest files."""
+    path = directory / f"{date.fromtimestamp(now)}.csv"
+    new = not path.exists()
+    if new:
+        directory.mkdir(parents=True, exist_ok=True)
+        for old in sorted(directory.glob("*.csv"))[:-HISTORY_DAYS]:
+            old.unlink()
+    with open(path, "a", newline="") as file:
+        writer = csv.writer(file)
+        if new:
+            writer.writerow(SAMPLE_FIELDS)
+        writer.writerow(["" if sample.get(f) is None else round(sample[f], 1) for f in SAMPLE_FIELDS])
+
+
+def load_history(directory, now):
+    """The samples of the last 24 hours."""
+    history = []
+    for day in (date.fromtimestamp(now - DAY), date.fromtimestamp(now)):
+        try:
+            with open(directory / f"{day}.csv", newline="") as file:
+                for row in csv.DictReader(file):
+                    try:
+                        values = {k: float(v) if v else None for k, v in row.items()}
+                    except (TypeError, ValueError):
+                        continue  # a line cut by a power failure
+                    if values["time"] and values["time"] > now - DAY:
+                        history.append(values)
+        except FileNotFoundError:
+            pass
+    return history
 
 
 # --- Alerts --------------------------------------------------------------------
@@ -156,7 +221,7 @@ def update_alerts(alerts, results, now, consecutive, remind_seconds):
         alert = alerts.setdefault(result.name, {"active": False, "streak": 0, "notified": 0})
         if result.bad == alert["active"]:
             alert["streak"] = 0
-            if alert["active"] and now - alert["notified"] >= remind_seconds:
+            if alert["active"] and remind_seconds and now - alert["notified"] >= remind_seconds:
                 messages.append(f"STILL: {result.text}")
                 alert["notified"] = now
             continue
@@ -167,28 +232,33 @@ def update_alerts(alerts, results, now, consecutive, remind_seconds):
     return messages
 
 
-def send_email(settings, subject, body):
-    password = Path(settings["password_file"]).expanduser().read_text().strip()
+def password_file(settings):
+    return Path(settings["password_file"]).expanduser()
+
+
+def send_email(settings, subject, text, html):
+    try:
+        password = password_file(settings).read_text().strip()
+    except FileNotFoundError:
+        raise OSError("there is no app password: run `sysmon set-password`") from None
     message = EmailMessage()
     message["From"] = settings["from"]
     message["To"] = settings["to"]
     message["Subject"] = subject
-    message.set_content(body)
+    message.set_content(text)
+    message.add_alternative(html, subtype="html")
     with smtplib.SMTP_SSL(settings["smtp_host"], settings["smtp_port"], timeout=30,
                           context=ssl.create_default_context()) as smtp:
         smtp.login(settings["from"], password)
         smtp.send_message(message)
 
 
-def deliver(settings, state, now, send=send_email):
+def deliver(settings, state, results, now, send=send_email):
     """Send the waiting messages; if that fails, keep them and retry later."""
     if not state["pending"] or now < state["retry_at"]:
         return
-    host = socket.gethostname()
-    first = state["pending"][0].splitlines()[0]
-    more = f" (+{len(state['pending']) - 1})" if len(state["pending"]) > 1 else ""
     try:
-        send(settings, f"[{host}] {first}{more}", "\n\n".join(state["pending"]) + "\n")
+        send(settings, *mail.alarm(state["pending"], results))
     except (OSError, smtplib.SMTPException) as error:
         state["retry_at"] = now + EMAIL_RETRY_SECONDS
         log.error("email failed, next try in %d min: %s", EMAIL_RETRY_SECONDS // 60, error)
@@ -200,7 +270,7 @@ def deliver(settings, state, now, send=send_email):
 # --- Commands --------------------------------------------------------------------
 
 def load_state(path):
-    state = {"alerts": {}, "pending": [], "retry_at": 0, "last_run": 0}
+    state = {"alerts": {}, "pending": [], "retry_at": 0, "last_run": 0, "events": [], "cpu": None}
     try:
         state.update(json.loads(path.read_text()))
     except FileNotFoundError:
@@ -226,15 +296,21 @@ def command_check(config):
         now = time.time()
         path = STATE_DIR / "state.json"
         state = load_state(path)
-        messages = update_alerts(state["alerts"], run_checks(config), now,
+        sample = {"time": now}
+        results = run_checks(config, sample)
+        sample["cpu"], state["cpu"] = cpu_percent(state["cpu"])
+        save_sample(sample, STATE_DIR / "history", now)
+        messages = update_alerts(state["alerts"], results, now,
                                  config["consecutive"], config["remind_hours"] * 3600)
         for message in messages:
             log.warning(message)
+        events = state["events"] + [[now, m.splitlines()[0]] for m in messages if not m.startswith("STILL")]
+        state["events"] = [e for e in events if e[0] > now - DAY]
         state["last_run"] = now
         if "email" in config:
             state["pending"] += messages
             save_state(path, state)  # keep the messages even if sending is interrupted
-            deliver(config["email"], state, now)
+            deliver(config["email"], state, results, now)
         save_state(path, state)
 
 
@@ -250,10 +326,72 @@ def command_status(config):
         print(f"{len(state['pending'])} message(s) not sent, see {STATE_DIR / 'sysmon.log'}")
 
 
+def command_report(config, now_requested, output):
+    """Send the daily report, once per day from the configured hour.
+
+    Cron calls this every hour, so a failed email is tried again, and the report
+    also arrives if the machine was off at that time.
+    """
+    settings = config.get("report", {})
+    mark = STATE_DIR / "report-sent"
+    today = str(date.today())
+    if not now_requested and not output:
+        if datetime.now().hour < settings.get("hour", 8):
+            return
+        if mark.exists() and mark.read_text() == today:
+            return
+    with open(STATE_DIR / "report-lock", "w") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            sys.exit("another report is being prepared")
+        snapshots = storage.snapshots_for_report(
+            STATE_DIR / "storage", config["disks"], fresh=now_requested or bool(output))
+        now = time.time()
+        subject, text, html = mail.daily(
+            run_checks(config), load_state(STATE_DIR / "state.json")["events"],
+            load_history(STATE_DIR / "history", now), snapshots, config["limits"],
+            settings.get("min_change_gib", 1) * mail.GIB, now,
+            float(Path("/proc/uptime").read_text().split()[0]))
+        if output:
+            Path(output).write_text(html)
+            print(f"{subject}\nwritten to {output}")
+            return
+        send_email(config["email"], subject, text, html)
+        if not now_requested:
+            mark.write_text(today)
+        log.info("report sent")
+        print("report sent")
+
+
+def command_set_password(config):
+    prompt = "App password (it is not shown): "
+    password = getpass.getpass(prompt) if sys.stdin.isatty() else sys.stdin.readline()
+    password = "".join(password.split())  # Google shows it in groups of four
+    if len(password) != 16:
+        sys.exit(f"an app password has 16 letters, this one has {len(password)}: nothing was saved")
+    path = password_file(config["email"])
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with open(descriptor, "w") as file:
+        os.fchmod(descriptor, 0o600)
+        file.write(password + "\n")
+    print("saved, sending a test alarm...")
+    results = run_checks(config)
+    subject, text, html = mail.alarm(["TEST: a real alarm describes the problem here"], results)
+    send_email(config["email"], subject, text, html)
+    print(f"sent to {config['email']['to']}")
+
+
 def main():
-    parser = argparse.ArgumentParser(description="Monitor memory, disks and temperatures.")
-    parser.add_argument("command", choices=["status", "check", "test-email"])
-    command = parser.parse_args().command
+    parser = argparse.ArgumentParser(description="Alarm emails and a daily report of this machine.")
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("status", help="print the current values")
+    commands.add_parser("check", help="run the checks once (cron, every minute)")
+    commands.add_parser("set-password", help="save the app password and send a test alarm")
+    report = commands.add_parser("report", help="send the daily report if it is due (cron, every hour)")
+    report.add_argument("--now", action="store_true", help="send it now")
+    report.add_argument("--output", metavar="FILE", help="write the HTML to a file, send nothing")
+    arguments = parser.parse_args()
 
     STATE_DIR.mkdir(parents=True, exist_ok=True)
     handler = logging.handlers.RotatingFileHandler(
@@ -265,15 +403,19 @@ def main():
     # Cron discards the output, so every failure must reach the log.
     try:
         config = tomllib.loads(CONFIG.read_text())
-        if command == "check":
+        if arguments.command == "check":
             command_check(config)
-        elif command == "status":
+        elif arguments.command == "status":
             command_status(config)
+        elif arguments.command == "set-password":
+            command_set_password(config)
         else:
-            send_email(config["email"], f"[{socket.gethostname()}] sysmon test", "It works.\n")
-            print("sent")
+            command_report(config, arguments.now, arguments.output)
+    except (OSError, smtplib.SMTPException) as error:
+        log.error("%s failed: %s", arguments.command, error)
+        sys.exit(f"sysmon: {error}")
     except Exception as error:
-        log.exception("%s failed", command)
+        log.exception("%s failed", arguments.command)
         sys.exit(f"sysmon: {type(error).__name__}: {error}")
 
 
